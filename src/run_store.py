@@ -5,7 +5,7 @@ Provides atomic write, sorted reads, and FIFO rotation (max 7 snapshots).
 """
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Dict
 
@@ -20,7 +20,7 @@ def _ensure_dir():
 
 def _timestamp_for_filename() -> str:
     """Return UTC timestamp in Windows-safe format with microseconds: YYYY-MM-DDTHHMMSS.ffffffZ."""
-    return datetime.utcnow().strftime("%Y-%m-%dT%H%M%S.%fZ")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%S.%fZ")
 
 
 def save_run(snapshot: Dict) -> Path:
