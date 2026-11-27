@@ -2,6 +2,14 @@ name: Modelproof Evaluation
 
 # on: pull_request to branches [main] with paths ['prompts/**', 'src/**', 'data/**', 'scripts/**']
 on:
+  push:
+    branches: [main]
+    paths:
+      - prompts/**
+      - src/**
+      - data/**
+      - scripts/**
+      - .github/workflows/eval.yml
   pull_request:
     branches: [main]
     paths:
@@ -9,6 +17,9 @@ on:
       - src/**
       - data/**
       - scripts/**
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -71,7 +82,7 @@ jobs:
           "
 
       - name: Post PR comment
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@v8
         with:
           script: |
