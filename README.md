@@ -39,7 +39,9 @@ Caught before merge. Would have shipped silently without it.
 - Full CI/CD pipeline (GitHub Actions + Docker)
 - Drift detection across a rolling window of runs
 - Five security scanners run on every commit: pip-audit, gitleaks, bandit, semgrep, trivy
-- 44 tests passing
+- 47 Python tests passing + native Rust `modelproof-cli` (`rust-cli/`) with `cargo test` in CI
+- Native Rust CLI (`eval`, `diff`, `report`, `alert`) + pure-Rust multi-stage `rust-cli/Dockerfile`
+- GRC domain adapter (`prompts/grc_gate_v1.yaml` + `data/grc_golden_v1.json`)
 
 ---
 
