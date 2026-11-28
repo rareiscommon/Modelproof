@@ -127,3 +127,10 @@ jobs:
 
       - name: Run test suite
         run: .venv/bin/python -m pytest tests/ -v
+
+  rust-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path rust-cli/Cargo.toml
