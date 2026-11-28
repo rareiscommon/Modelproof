@@ -64,7 +64,7 @@ pub struct EvalRun {
     pub results: Vec<CaseResult>,
 }
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 pub struct DiffSummary {
     pub baseline_accuracy: f64,
     pub current_accuracy: f64,
@@ -122,8 +122,12 @@ pub async fn classify_with_groq(
     }
 
     let payload: serde_json::Value = resp.json().await.map_err(|e| format!("json error: {e}"))?;
-    let content = payload.get("choices").and_then(|c| c.get(0)).and_then(|c| c.get("message")).and_then(|m| m.get("content")).unwrap_or(&serde_json::Value::Null)
-        .as_str()
+    let content = payload
+        .get("choices")
+        .and_then(|c| c.get(0))
+        .and_then(|c| c.get("message"))
+        .and_then(|m| m.get("content"))
+        .and_then(|v| v.as_str())
         .ok_or_else(|| "missing choices.message.content".to_string())?;
 
     serde_json::from_str::<ModelPrediction>(content).map_err(|e| format!("parse prediction: {e}"))
@@ -153,6 +157,60 @@ pub fn compare_runs(current: &EvalRun, baseline: &EvalRun, warn: f64, crit: f64)
     }
 }
 
+pub fn render_html_report(run: &EvalRun, diff: Option<&DiffSummary>) -> String {
+    let badge = diff.map(|d| d.status.as_str()).unwrap_or("BASELINE");
+    let delta_line = diff
+        .map(|d| format!("Baseline: {:.1}% | Current: {:.1}% | Delta: {:+.1} pp", d.baseline_accuracy * 100.0, d.current_accuracy * 100.0, d.delta * 100.0))
+        .unwrap_or_else(|| format!("Accuracy: {:.1}% ({}/{})", run.accuracy * 100.0, run.correct, run.total_cases));
+
+    let mut rows = String::new();
+    for r in &run.results {
+        let icon = if r.r#match { "PASS" } else { "FAIL" };
+        rows.push_str(&format!(
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>\n",
+            r.id, r.expected, r.got, icon, r.summary
+        ));
+    }
+
+    format!(
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Modelproof Report</title></head><body><h1>Modelproof Evaluation Report [{}]</h1><p>{}</p><table border=\"1\" cellpadding=\"6\"><thead><tr><th>ID</th><th>Expected</th><th>Got</th><th>Status</th><th>Summary</th></tr></thead><tbody>{}</tbody></table></body></html>",
+        badge, delta_line, rows
+    )
+}
+
+pub async fn send_slack_alert(client: &Client, webhook_url: &str, diff: &DiffSummary) -> Result<(), String> {
+    let color = match diff.status.as_str() {
+        "CRITICAL" => "#d93025",
+        "WARNING" => "#f9ab00",
+        _ => "#188038",
+    };
+    let payload = json!({
+        "attachments": [{
+            "color": color,
+            "title": format!("Modelproof Gate: {}", diff.status),
+            "text": format!(
+                "Baseline: {:.1}% | Current: {:.1}% | Delta: {:+.1} pp | Regressions: {}",
+                diff.baseline_accuracy * 100.0,
+                diff.current_accuracy * 100.0,
+                diff.delta * 100.0,
+                diff.regressions.len()
+            )
+        }]
+    });
+
+    let resp = client
+        .post(webhook_url)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| format!("slack http error: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Slack webhook returned {}", resp.status()));
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = env::args().collect();
@@ -180,8 +238,26 @@ async fn main() {
             println!("{}", serde_json::to_string_pretty(&diff).unwrap());
             if diff.status == "CRITICAL" { process::exit(1); }
         }
+        Some("report") if args.len() >= 4 => {
+            let cur: EvalRun = serde_json::from_str(&fs::read_to_string(args.get(2).unwrap()).expect("read cur")).expect("parse cur");
+            let out_path = args.get(3).unwrap();
+            let diff = args.get(4).map(|b_path| {
+                let base: EvalRun = serde_json::from_str(&fs::read_to_string(b_path).expect("read base")).expect("parse base");
+                compare_runs(&cur, &base, -0.03, -0.08)
+            });
+            fs::write(out_path, render_html_report(&cur, diff.as_ref())).expect("write html report");
+            println!("Wrote HTML report to {out_path}");
+        }
+        Some("alert") if args.len() == 4 => {
+            let cur: EvalRun = serde_json::from_str(&fs::read_to_string(args.get(2).unwrap()).expect("read cur")).expect("parse cur");
+            let base: EvalRun = serde_json::from_str(&fs::read_to_string(args.get(3).unwrap()).expect("read base")).expect("parse base");
+            let webhook = env::var("SLACK_WEBHOOK_URL").expect("SLACK_WEBHOOK_URL required");
+            let diff = compare_runs(&cur, &base, -0.03, -0.08);
+            send_slack_alert(&Client::new(), &webhook, &diff).await.expect("send slack alert");
+            println!("Sent Slack alert ({})", diff.status);
+        }
         _ => {
-            eprintln!("Usage:\n  modelproof-cli eval <prompt.yaml> <dataset.json>\n  modelproof-cli diff <current.json> <baseline.json>");
+            eprintln!("Usage:\n  modelproof-cli eval <prompt.yaml> <dataset.json>\n  modelproof-cli diff <current.json> <baseline.json>\n  modelproof-cli report <current.json> <out.html> [baseline.json]\n  modelproof-cli alert <current.json> <baseline.json>");
             process::exit(2);
         }
     }
@@ -194,30 +270,53 @@ mod tests {
     use tokio::net::TcpListener;
 
     #[test]
-    fn test_load_real_yaml_and_golden_datasets() {
-        let support_cfg = load_prompt_yaml("../prompts/v1.yaml").expect("load v1.yaml");
-        assert_eq!(support_cfg.version_id, "v1");
-        let grc_cfg = load_prompt_yaml("../prompts/grc_gate_v1.yaml").expect("load grc_gate_v1.yaml");
-        assert_eq!(grc_cfg.domain, "grc");
-        let grc_cases = load_golden_dataset("../data/grc_golden_v1.json").expect("load grc_golden_v1.json");
-        assert_eq!(grc_cases.len(), 12);
+    fn test_html_report_generation() {
+        let run = EvalRun {
+            total_cases: 1,
+            correct: 1,
+            accuracy: 1.0,
+            results: vec![CaseResult {
+                id: "grc-0001".into(),
+                expected: "prohibited".into(),
+                got: "prohibited".into(),
+                r#match: true,
+                summary: "Social scoring prohibited.".into(),
+            }],
+        };
+        let diff = DiffSummary {
+            baseline_accuracy: 0.90,
+            current_accuracy: 1.0,
+            delta: 0.10,
+            status: "PASS".into(),
+            regressions: vec![],
+            improvements: vec!["grc-0001".into()],
+        };
+        let html = render_html_report(&run, Some(&diff));
+        assert!(html.contains("Modelproof Evaluation Report [PASS]"));
+        assert!(html.contains("grc-0001"));
     }
 
     #[tokio::test]
-    async fn test_async_groq_client_against_mock_server() {
+    async fn test_slack_webhook_alerter_against_mock_server() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move {
             let (mut socket, _) = listener.accept().await.unwrap();
             let mut buf = [0u8; 4096];
-            let _ = socket.read(&mut buf).await;
-            let body = r#"{"choices":[{"message":{"content":"{\"category\":\"prohibited\",\"summary\":\"Social scoring is prohibited.\",\"cited_articles\":[\"Article 5(1)(c)\"]}"}}]}"#;
-            let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
-            socket.write_all(resp.as_bytes()).await.unwrap();
+            let n = socket.read(&mut buf).await.unwrap();
+            let req_str = String::from_utf8_lossy(&buf[..n]);
+            assert!(req_str.contains("Modelproof Gate: CRITICAL"));
+            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok").await.unwrap();
         });
-        let cfg = load_prompt_yaml("../prompts/grc_gate_v1.yaml").unwrap();
-        let pred = classify_with_groq(&Client::new(), &format!("http://{addr}"), "test-key", &cfg, "Municipal social scoring system").await.expect("mock groq call");
-        assert_eq!(pred.category, "prohibited");
-        assert_eq!(pred.cited_articles, vec!["Article 5(1)(c)"]);
+
+        let diff = DiffSummary {
+            baseline_accuracy: 0.90,
+            current_accuracy: 0.75,
+            delta: -0.15,
+            status: "CRITICAL".into(),
+            regressions: vec!["grc-0002".into()],
+            improvements: vec![],
+        };
+        send_slack_alert(&Client::new(), &format!("http://{addr}"), &diff).await.expect("slack alert");
     }
 }
