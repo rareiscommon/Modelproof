@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from schemas import PromptConfig, EmailClassification, ClassificationError, ConfigurationError
+from schemas import PromptConfig, EmailClassification, GrcClassification, ClassificationError, ConfigurationError
 
 
 def classify_email(email_text: str, prompt_config: PromptConfig) -> EmailClassification:
@@ -65,7 +65,8 @@ def classify_email(email_text: str, prompt_config: PromptConfig) -> EmailClassif
             content = resp.choices[0].message.content
             try:
                 data = json.loads(content)
-                classification = EmailClassification(**data)
+                schema_cls = GrcClassification if getattr(prompt_config, "domain", "support") == "grc" else EmailClassification
+                classification = schema_cls(**data)
                 return classification
             except Exception as e:
                 raise ClassificationError(f"Failed to parse classification: {e}. Raw response: {content}")
