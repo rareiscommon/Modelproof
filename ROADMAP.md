@@ -65,3 +65,14 @@ evaluation, detect regression, block merge.
 - Web application, Streamlit dashboard, user accounts, hosted service
 - Real-time production monitoring — this is a pre-merge gate, not an APM
 - Dataset generation without human verification — every case stays hand-approved
+
+## Phase 8 — RAG Citation & Agentic Trajectory Evaluation
+
+- Groundedness & citation accuracy metrics for Retrieval-Augmented Generation (RAG) pipelines
+- Multi-step agentic tool-call & guardrail trajectory assertions
+- Pluggable LLM provider adapters beyond Groq (OpenAI-compatible, local vLLM/Ollama)
+
+## Phase 9 — Adversarial Red-Team & Compliance Evidence Packs
+
+- Automated prompt-injection, jailbreak, and boundary-case regression suites
+- Signed JSON + HTML compliance audit artifacts for regulated enterprise CI/CD pipelines

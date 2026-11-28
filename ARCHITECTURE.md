@@ -51,3 +51,11 @@ User email -> classify_email -> PromptConfig loaded from YAML -> messages constr
 - GitHub PR comment with pass/fail summary
 
 No web application, no user accounts, no hosted service.
+
+---
+
+## Extension Points for Future Phases (Phases 7–9)
+
+* **Domain Prompt & Schema Adapters (`prompts/*.yaml`):** New classification, GRC prohibition-gating, or RAG verification tasks plug in via versioned YAML prompt templates paired with Pydantic output schemas in `src/`.
+* **Pluggable Evaluators (`src/evaluator.py`, `src/metrics.py`):** Deterministic rule assertions (exact match, schema validity, citation presence) compose with configurable LLM-as-judge rubrics.
+* **CI & Container Interface (`scripts/evaluate.py`, `Dockerfile`):** Any new domain suite inherits 7-run rolling drift detection (`src/drift.py`), Slack/PR reporting (`src/alerter.py`), and `CRITICAL` merge gating out of the box.
