@@ -1,9 +1,12 @@
 [package]
 name = "modelproof-cli"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
-description = "Native Rust CLI for Modelproof baseline diffing, rolling drift detection, and CI gating"
+description = "Native Rust CLI for Modelproof YAML prompt loading, async Groq evaluation, diffing, and CI gating"
 
 [dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+serde_yml = "0.0.12"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
