@@ -113,6 +113,10 @@ Five scanners run on every commit: pip-audit, gitleaks, bandit, semgrep, trivy.
 
 ---
 
+## Domain Adapters & Regulated Workflows
+
+While the default golden dataset benchmarks structured customer-support classification, Modelproof's YAML prompt configs and JSON-mode evaluators generalize directly to **regulated AI workflows**—such as multi-jurisdictional Governance, Risk, and Compliance (GRC) classification, statutory prohibition gating, and citation-grounded policy engines requiring auditable pre-deployment test evidence.
+
 ## What's next
 
 - Expand the golden dataset from 15 to 60–80 cases

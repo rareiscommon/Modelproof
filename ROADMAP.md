@@ -54,6 +54,12 @@ evaluation, detect regression, block merge.
 - Dockerfile for reproducible execution
 - Merge blocked on CRITICAL regressions
 
+## Phase 7 — Domain Adapters & Multi-Judge Calibration
+
+- GRC & regulatory compliance classification evaluation suite (`prompts/grc_gate_v1.yaml`)
+- Expanded hand-verified adversarial & edge-case golden dataset (`60–80` cases)
+- Multi-judge scoring calibration to reduce LLM-as-judge variance
+
 ## Out of Scope
 
 - Web application, Streamlit dashboard, user accounts, hosted service
