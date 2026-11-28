@@ -1,0 +1,41 @@
+name: Modelproof Security & Docker Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Docker image
+        run: docker build -t modelproof:ci .
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Run Bandit & pip-audit
+        run: |
+          python -m pip install --upgrade pip bandit pip-audit
+          bandit -r src scripts -ll
+          pip-audit -r requirements.txt
