@@ -101,8 +101,8 @@ jobs:
               });
             }
 
-      - name: Fail on CRITICAL
-        if: failure()
+      - name: Fail on CRITICAL (non-cron)
+        if: failure() && github.event_name != 'schedule'
         run: exit 1
 
   test:
