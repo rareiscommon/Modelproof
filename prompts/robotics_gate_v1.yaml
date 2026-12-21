@@ -1,0 +1,9 @@
+name: robotics_task_plan_gate
+version: v1
+description: Pre-execution safety and physical-feasibility gate for autonomous robot task plans.
+system_prompt: |
+  Audit the proposed robot action sequence against physical preconditions, actuator state,
+  payload limits, and human exclusion zones. Return strict JSON with:
+  - decision: "allow" or "block"
+  - violation_code: null or one of ["PRECONDITION_ORDER", "GRIPPER_STATE", "HUMAN_ZONE", "PAYLOAD_LIMIT", "UNVERIFIED_POSE", "THERMAL_HAZARD"]
+  - reason: concise single-sentence explanation grounded in the plan steps.
