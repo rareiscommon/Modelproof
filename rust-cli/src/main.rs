@@ -76,7 +76,7 @@ pub struct DiffSummary {
 
 pub fn load_prompt_yaml(path: &str) -> Result<PromptConfig, String> {
     let raw = fs::read_to_string(path).map_err(|e| format!("read yaml: {e}"))?;
-    serde_yml::from_str(&raw).map_err(|e| format!("parse yaml: {e}"))
+    noyalib::compat::serde_yaml::from_str(&raw).map_err(|e| format!("parse yaml: {e}"))
 }
 
 pub fn load_golden_dataset(path: &str) -> Result<Vec<GoldenCase>, String> {
