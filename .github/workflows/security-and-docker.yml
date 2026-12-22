@@ -30,7 +30,7 @@ jobs:
         run: docker build -t modelproof:ci . && docker build -f rust-cli/Dockerfile -t modelproof-rust:ci .
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
