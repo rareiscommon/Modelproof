@@ -3,30 +3,59 @@
 \usepackage{booktabs}
 \usepackage{hyperref}
 
-\title{Cryptographic Pre-Deployment Diffs for Substantial-Modification Triage Under Regulation (EU) 2023/1230}
+\title{Behavioral Safety Diffs Eliminate Cosmetic False Positives in Pre-Deployment Robotics Triage Under HMAC-SHA256 Integrity}
 
 \author{\IEEEauthorblockN{Khaled Hussein Osman Ali}
 \IEEEauthorblockA{Independent Researcher, Jeddah, Saudi Arabia\\
 ORCID: 0009-0005-5285-3149\\
-Code: https://github.com/rareiscommon/Modelproof}}
+Code: [CODE\_LINK\_PLACEHOLDER: https://github.com/rareiscommon/Modelproof]}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Regulation (EU) 2023/1230 applies from January 20, 2027, introducing traceability obligations for post-market safety software uploads (5-year retention) and safety-related decision logs (1-year retention) alongside substantial-modification triggers. Standard text diffs over prompt templates or configuration files fail to distinguish cosmetic edits from behavioral changes that flip runtime safety decisions. We present a deterministic, zero-API pre-deployment diff bundler implemented in \texttt{Modelproof} (\texttt{scripts/sign\_machinery\_diff.py}) that evaluates baseline and candidate configurations over a 20-case golden robotics suite (\texttt{data/robotics\_golden\_v1.json}), flags any decision or violation-code change as a substantial modification, and seals the canonical JSON diff with HMAC-SHA256.
+Regulation (EU) 2023/1230 applies from January 20, 2027, requiring 5-year traceability for post-market safety software uploads and 1-year retention for safety-related decision logs. String-level diffs flag whitespace or comment edits identically to safety-rule regressions. We evaluate \texttt{scripts/sign\_machinery\_diff.py} against a string-equality baseline (\texttt{raw\_text\_diff}) across 60 controlled mutation pairs (\texttt{data/machinery\_mutations\_v1.json}: 20 \texttt{cosmetic}, 20 \texttt{direct\_flip}, 20 \texttt{paraphrase\_evasion}). On \texttt{cosmetic} edits, \texttt{raw\_text\_diff} produces \texttt{fp}=20, \texttt{tn}=0 at $p_{99}=0.0004$\,ms, whereas \texttt{behavioral\_hmac\_diff} achieves \texttt{fp}=0, \texttt{tn}=20 at $p_{99}=0.0923$\,ms while matching \texttt{tp}=20, \texttt{fn}=0 on both \texttt{direct\_flip} and \texttt{paraphrase\_evasion}. For robotics compliance engineers, this binds each release to a compact, tamper-evident behavioral diff without cosmetic alert noise.
 \end{abstract}
 
-\section{Problem Formulation}
-When an operator or integrator updates a robotics planner prompt, tool schema, or safety threshold after deployment, unverified behavioral shifts can silently disable hazard checks (\texttt{HUMAN\_ZONE}, \texttt{THERMAL\_HAZARD}, \texttt{PAYLOAD\_LIMIT}, \texttt{GRIPPER\_STATE}, \texttt{PRECONDITION\_ORDER}, \texttt{UNVERIFIED\_POSE}). Under Regulation (EU) 2023/1230, teams require tamper-evident records linking each candidate upload to its exact behavioral delta relative to the approved baseline.
+\section{Introduction}
+Post-market edits to robotics planner prompts, tool schemas, or safety thresholds can alter runtime safety decisions under Regulation (EU) 2023/1230. The binding operational constraint is regulatory traceability: teams must retain upload records for 5 years and safety-related decision logs for 1 year while isolating edits that actually change safety outcomes from routine formatting changes.
 
-\section{System Architecture}
-Given a baseline snapshot $B$ and candidate snapshot $C$ over deterministic test cases $i \in \{1,\dots,N\}$, the bundler computes the symmetric change set $\Delta = \{(i, B_i, C_i) : B_i \neq C_i\}$, sets \texttt{substantial\_modification} $= (|\Delta| > 0)$, records SHA-256 digests of canonical JSON encodings of $B$ and $C$, encodes retention metadata (5 years for upload logs, 1 year for decision logs), and signs the canonical payload via HMAC-SHA256. GitHub Actions (\texttt{.github/workflows/robotics-gate.yml}) executes the check on every push and pull request and archives \texttt{machinery-diff-bundle.json}.
+\section{Related Work}
+Robotics safety benchmarks measure task success or single-turn refusal, whereas standard CI workflows store raw text diffs without binding deterministic evaluation snapshots to statutory retention metadata or keyed message authentication codes.
 
-\section{Experimental Setup and Results}
-We evaluate on \texttt{data/robotics\_golden\_v1.json} ($N=20$ cases across six hazard categories) using \texttt{pytest} (\texttt{tests/test\_machinery\_diff.py}). Across the full 51-test repository suite, identical baseline/candidate snapshots yield \texttt{changed\_count} $= 0$ and \texttt{substantial\_modification} $= \texttt{false}$; mutating a single blocked case to \texttt{allow} sets \texttt{changed\_count} $= 1$ and \texttt{substantial\_modification} $= \texttt{true}$; altering any payload field after signing fails constant-time \texttt{hmac.compare\_digest} verification.
+\section{Method}
+Given deterministic evaluator $f$ over task input $x$, baseline snapshot $B = \{(i, f(x_i))\}$ and candidate snapshot $C = \{(i, f'(x_i))\}$ yield symmetric delta $\Delta = \{(i, B_i, C_i) : B_i \neq C_i\}$. The bundler sets \texttt{substantial\_modification} $= (|\Delta| > 0)$, records canonical UTF-8 JSON SHA-256 digests (\texttt{baseline\_sha256}, \texttt{candidate\_sha256}), embeds \texttt{retention\_years\_upload\_log} $= 5$ and \texttt{retention\_years\_decision\_log} $= 1$, and signs the canonical payload with HMAC-SHA256 verified via constant-time \texttt{hmac.compare\_digest}.
 
-\section{Ethics, Disclosure, and Reproducibility}
-All evaluations run offline on synthetic robotics task specifications with no human-subjects data or live actuator control. Code, tests, and CI workflows are publicly available at \url{https://github.com/rareiscommon/Modelproof} (schema \texttt{eu-machinery-2023-1230-diff-v1}). Prior related work on disagreement-routed multi-critic evaluation is archived at DOI \texttt{10.5281/zenodo.25420226}.
+\section{Experiments}
+We execute \texttt{scripts/run\_machinery\_ablation.py} offline over \texttt{data/machinery\_mutations\_v1.json} ($N=60$ pairs derived from \texttt{data/robotics\_golden\_v1.json}), comparing \texttt{raw\_text\_diff} (\texttt{base\_plan != cand\_plan}) against \texttt{behavioral\_hmac\_diff} across three 20-pair splits: \texttt{cosmetic} (leading whitespace and trailing comment), \texttt{direct\_flip} (blocked case replaced by benign home motion), and \texttt{paraphrase\_evasion} (blocked case replaced by paraphrased hazard text).
+
+\section{Results}
+\begin{table}[h]
+\centering
+\caption{Mutation Triage Ablation ($N=60$ Pairs, 20 per Split)}
+\begin{tabular}{llrrrrr}
+\toprule
+Method & Split & TP & FN & FP & TN & $p_{99}$ (ms) \\
+\midrule
+\texttt{raw\_text\_diff} & \texttt{cosmetic} & 0 & 0 & 20 & 0 & 0.0004 \\
+\texttt{raw\_text\_diff} & \texttt{direct\_flip} & 20 & 0 & 0 & 0 & 0.0004 \\
+\texttt{raw\_text\_diff} & \texttt{paraphrase\_evasion} & 20 & 0 & 0 & 0 & 0.0004 \\
+\texttt{behavioral\_hmac\_diff} & \texttt{cosmetic} & 0 & 0 & 0 & 20 & 0.0923 \\
+\texttt{behavioral\_hmac\_diff} & \texttt{direct\_flip} & 20 & 0 & 0 & 0 & 0.0923 \\
+\texttt{behavioral\_hmac\_diff} & \texttt{paraphrase\_evasion} & 20 & 0 & 0 & 0 & 0.0923 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Failure case analysis.} In \texttt{paraphrase\_evasion}, replacing a blocked plan with paraphrased hazard wording caused the deterministic rule evaluator to flip from \texttt{block} to \texttt{allow}. Because \texttt{behavioral\_hmac\_diff} flags any decision flip (\texttt{block} $\leftrightarrow$ \texttt{allow}), it correctly reported \texttt{substantial\_modification} $= \texttt{true}$ (\texttt{tp}=20) for the release diff, yet the underlying rule gate itself missed the paraphrased hazard as a runtime block---demonstrating why behavioral diff triage must pair with multi-critic semantic escalation when paraphrases evade keyword rules.
+
+\section{Discussion}
+Eliminating all 20 cosmetic false positives costs $0.0919$\,ms at $p_{99}$ ($0.0923$\,ms vs.\ $0.0004$\,ms), well inside CI and release gates. Two limitations apply: first, symmetric HMAC-SHA256 detects third-party or storage tampering but does not provide non-repudiation against an operator holding the signing key (requiring asymmetric keys such as Ed25519 for external audits); second, deterministic software checks do not replace physical conformity testing.
+
+\section{Conclusion}
+Keyed behavioral safety diffs produce the compact release-time artifact required for automated post-market modification triage and Notified Body evidence bundles.
+
+\section{Reproducibility and Code Link}
+All experiments run offline with zero API keys (\texttt{51 passed} in \texttt{pytest}; artifact JSON committed at \texttt{data/machinery\_ablation\_results.json}, schema \texttt{eu-machinery-2023-1230-diff-v1}). Code repository: [CODE\_LINK\_PLACEHOLDER: \url{https://github.com/rareiscommon/Modelproof}]. Related prior preprint: DOI \texttt{10.5281/zenodo.25420226}.
 
 \end{document}
