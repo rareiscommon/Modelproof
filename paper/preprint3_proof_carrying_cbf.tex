@@ -1,0 +1,32 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Lightweight Proof-Carrying Certificates for LLM-Proposed Hybrid Task Transitions}
+
+\author{\IEEEauthorblockN{Khaled Hussein Osman Ali}
+\IEEEauthorblockA{Independent Researcher, Jeddah, Saudi Arabia\\
+ORCID: 0009-0005-5285-3149\\
+Code: https://github.com/rareiscommon/Modelproof}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+High-level task planners produce discrete action proposals that can violate continuous safety invariants when executed on physical hardware. We evaluate a lightweight proof-carrying transition checker (\texttt{scripts/proof\_transition\_gate.py}) paired with a 2D planar Control Barrier Function (CBF) safety shield (\texttt{scripts/cbf\_sim.py}) in \texttt{Modelproof}. Each proposed step carries its state, velocity, and step interval $\Delta t$ and is checked against endpoint invariance ($h_0 \ge 0, h_1 \ge 0$) and the discrete barrier inequality $h_1 - h_0 \ge -\alpha h_0 \Delta t$, emitting a canonical SHA-256 certificate digest. Across 180 simulated steps, the unshielded nominal controller violates the human exclusion zone ($h_{\min} = -0.03229$), whereas the CBF-shielded rollout preserves forward invariance ($h_{\min} = 0.00053$, final goal error $0.0411$\,m) and passes $180/180$ certificate checks with a maximum verification time of $0.0132$\,ms per step.
+\end{abstract}
+
+\section{Problem Formulation}
+Discrete task planners reason over symbolic actions without certifying whether each step preserves continuous state-space safety constraints. Heavy online theorem proving or nonlinear reachability analysis frequently exceeds tight control-loop budgets (e.g., $20$\,ms at $50$\,Hz). We test whether compact per-transition barrier certificates can verify discrete-to-continuous steps deterministically well inside real-time limits.
+
+\section{Certificate Checker Architecture}
+Given a transition proposal $(x_0, y_0, u_x, u_y, \Delta t)$ under configuration \texttt{SimConfig}, the verifier clamps $(u_x, u_y)$ to \texttt{max\_speed}, computes $h_0 = h(x_0, y_0)$ and $h_1 = h(x_0 + u_x \Delta t, y_0 + u_y \Delta t)$, checks $h_0 \ge 0 \land h_1 \ge 0 \land (h_1 - h_0 \ge -\alpha h_0 \Delta t)$, and hashes the canonical JSON record with SHA-256. A 90-day falsification rule triggers if valid-plan acceptance falls below $0.30$ or worst-case verification latency exceeds $20.0$\,ms.
+
+\section{Experimental Setup and Results}
+We execute \texttt{scripts/proof\_transition\_gate.py} over the 180-step planar benchmark alongside \texttt{tests/test\_proof\_transition\_gate.py}. All 180 CBF-filtered transitions pass (\texttt{accept\_rate} $= 1.0$), worst-case single-step verification latency is $0.0132$\,ms (more than three orders of magnitude below the $20.0$\,ms kill threshold), and \texttt{kill\_signal\_triggered} evaluates to \texttt{false}, while unit tests confirm rejection of boundary-breaching proposals.
+
+\section{Ethics, Disclosure, and Reproducibility}
+All experiments run offline in deterministic 2D simulation with no human-subjects data or physical actuation. Source code and tests are hosted at \url{https://github.com/rareiscommon/Modelproof}. Related prior work on disagreement-routed multi-critic evaluation is archived at DOI \texttt{10.5281/zenodo.25420226}.
+
+\end{document}
