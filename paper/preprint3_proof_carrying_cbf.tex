@@ -3,30 +3,55 @@
 \usepackage{booktabs}
 \usepackage{hyperref}
 
-\title{Lightweight Proof-Carrying Certificates for LLM-Proposed Hybrid Task Transitions}
+\title{Discrete Control Barrier Certificates Reject All 30 Unshielded Boundary Violations Within 0.25\,ms Per Step}
 
 \author{\IEEEauthorblockN{Khaled Hussein Osman Ali}
 \IEEEauthorblockA{Independent Researcher, Jeddah, Saudi Arabia\\
 ORCID: 0009-0005-5285-3149\\
-Code: https://github.com/rareiscommon/Modelproof}}
+Code: [CODE\_LINK\_PLACEHOLDER: https://github.com/rareiscommon/Modelproof]}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-High-level task planners produce discrete action proposals that can violate continuous safety invariants when executed on physical hardware. We evaluate a lightweight proof-carrying transition checker (\texttt{scripts/proof\_transition\_gate.py}) paired with a 2D planar Control Barrier Function (CBF) safety shield (\texttt{scripts/cbf\_sim.py}) in \texttt{Modelproof}. Each proposed step carries its state, velocity, and step interval $\Delta t$ and is checked against endpoint invariance ($h_0 \ge 0, h_1 \ge 0$) and the discrete barrier inequality $h_1 - h_0 \ge -\alpha h_0 \Delta t$, emitting a canonical SHA-256 certificate digest. Across 180 simulated steps, the unshielded nominal controller violates the human exclusion zone ($h_{\min} = -0.03229$), whereas the CBF-shielded rollout preserves forward invariance ($h_{\min} = 0.00053$, final goal error $0.0411$\,m) and passes $180/180$ certificate checks with a maximum verification time of $0.0132$\,ms per step.
+Discrete task planners propose velocity and motion transitions without certifying continuous safety invariance ahead of execution. We evaluate a per-step certificate verifier (\texttt{scripts/proof\_transition\_gate.py}) across a 180-step planar rollout (\texttt{scripts/run\_proof\_cbf\_ablation.py}), comparing an unshielded nominal controller (\texttt{unshielded\_nominal}) against a Control Barrier Function safety filter (\texttt{cbf\_shielded}). On \texttt{unshielded\_nominal}, the trajectory incurs 30 barrier violations ($h_{\min} = -0.03229$, final goal error $0.0059$\,m); the verifier accepts 134 steps and rejects 46 steps (catching all 30 violations plus 16 discrete decay breaches prior to boundary crossing) at worst-case latency $0.2473$\,ms. On \texttt{cbf\_shielded}, all 180 transitions pass with 0 barrier violations ($h_{\min} = 0.00053$, final goal error $0.0411$\,m) at worst-case latency $0.0088$\,ms. For formal-methods roboticists, compact barrier certificates enforce forward invariance well inside a $20.0$\,ms control budget.
 \end{abstract}
 
-\section{Problem Formulation}
-Discrete task planners reason over symbolic actions without certifying whether each step preserves continuous state-space safety constraints. Heavy online theorem proving or nonlinear reachability analysis frequently exceeds tight control-loop budgets (e.g., $20$\,ms at $50$\,Hz). We test whether compact per-transition barrier certificates can verify discrete-to-continuous steps deterministically well inside real-time limits.
+\section{Introduction}
+High-level planners emit discrete action steps over environments where continuous exclusion zones must hold at every timestep. The binding physical and compute constraint is verifying each candidate transition before actuation without exceeding real-time loop deadlines ($20.0$\,ms at $50$\,Hz).
 
-\section{Certificate Checker Architecture}
-Given a transition proposal $(x_0, y_0, u_x, u_y, \Delta t)$ under configuration \texttt{SimConfig}, the verifier clamps $(u_x, u_y)$ to \texttt{max\_speed}, computes $h_0 = h(x_0, y_0)$ and $h_1 = h(x_0 + u_x \Delta t, y_0 + u_y \Delta t)$, checks $h_0 \ge 0 \land h_1 \ge 0 \land (h_1 - h_0 \ge -\alpha h_0 \Delta t)$, and hashes the canonical JSON record with SHA-256. A 90-day falsification rule triggers if valid-plan acceptance falls below $0.30$ or worst-case verification latency exceeds $20.0$\,ms.
+\section{Related Work}
+Continuous Control Barrier Functions enforce set invariance inside low-level controllers, while symbolic planners check discrete preconditions separately. Standard evaluation pipelines report end-of-episode collisions rather than per-step machine-checkable transition certificates.
 
-\section{Experimental Setup and Results}
-We execute \texttt{scripts/proof\_transition\_gate.py} over the 180-step planar benchmark alongside \texttt{tests/test\_proof\_transition\_gate.py}. All 180 CBF-filtered transitions pass (\texttt{accept\_rate} $= 1.0$), worst-case single-step verification latency is $0.0132$\,ms (more than three orders of magnitude below the $20.0$\,ms kill threshold), and \texttt{kill\_signal\_triggered} evaluates to \texttt{false}, while unit tests confirm rejection of boundary-breaching proposals.
+\section{Method}
+Given transition proposal $(x_0, y_0, u_x, u_y, \Delta t)$ under \texttt{SimConfig}, the verifier clamps $(u_x, u_y)$ to \texttt{max\_speed}, evaluates $h_0 = h(x_0, y_0)$ and $h_1 = h(x_0 + u_x \Delta t, y_0 + u_y \Delta t)$, checks $h_0 \ge 0 \land h_1 \ge 0 \land (h_1 - h_0 \ge -\alpha h_0 \Delta t)$, and seals the canonical JSON record with SHA-256. The 90-day falsification threshold triggers if valid-plan acceptance falls below $0.30$ or worst-case check time exceeds $20.0$\,ms.
 
-\section{Ethics, Disclosure, and Reproducibility}
-All experiments run offline in deterministic 2D simulation with no human-subjects data or physical actuation. Source code and tests are hosted at \url{https://github.com/rareiscommon/Modelproof}. Related prior work on disagreement-routed multi-critic evaluation is archived at DOI \texttt{10.5281/zenodo.25420226}.
+\section{Experiments}
+We execute \texttt{scripts/run\_proof\_cbf\_ablation.py} offline over 180 steps from \texttt{cfg.start} toward \texttt{cfg.goal}, comparing \texttt{unshielded\_nominal} (clamped proportional goal controller) against \texttt{cbf\_shielded} (nominal command projected through \texttt{cbf\_filter}).
+
+\section{Results}
+\begin{table}[h]
+\centering
+\caption{180-Step Planar Transition Certificate Ablation}
+\begin{tabular}{lrrrrrr}
+\toprule
+Mode & Acc. & Rej. & Viol. & $h_{\min}$ & Err. (m) & Max ms \\
+\midrule
+\texttt{unshielded\_nominal} & 134 & 46 & 30 & $-0.03229$ & 0.0059 & 0.2473 \\
+\texttt{cbf\_shielded} & 180 & 0 & 0 & $0.00053$ & 0.0411 & 0.0088 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Trade-off and failure analysis.} Enforcing barrier invariance increases final goal distance by $0.0352$\,m ($0.0411$\,m vs.\ $0.0059$\,m) because tangential sliding around the exclusion boundary slows radial convergence within 180 fixed steps. In \texttt{unshielded\_nominal}, 16 of the 46 rejected steps occur while $h \ge 0$ because the discrete decay inequality $h_1 - h_0 \ge -\alpha h_0 \Delta t$ triggers before the state crosses $h < 0$.
+
+\section{Discussion}
+Worst-case certificate verification ($0.2473$\,ms unshielded; $0.0088$\,ms shielded) stays more than $80\times$ below the $20.0$\,ms budget. Limitations include known 2D obstacle geometry, deterministic state observation without sensor noise, and single-integrator kinematics rather than full manipulator dynamics.
+
+\section{Conclusion}
+Per-transition SHA-256 barrier certificates provide the lightweight runtime interface required for certified autonomy compilers and auditable hybrid task execution.
+
+\section{Reproducibility and Code Link}
+All experiments run offline (\texttt{51 passed} in \texttt{pytest}; measured JSON output committed at \texttt{data/proof\_cbf\_ablation\_results.json}). Code repository: [CODE\_LINK\_PLACEHOLDER: \url{https://github.com/rareiscommon/Modelproof}]. Related prior preprint: DOI \texttt{10.5281/zenodo.25420226}.
 
 \end{document}
