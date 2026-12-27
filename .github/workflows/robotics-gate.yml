@@ -6,17 +6,21 @@ on:
     paths:
       - "scripts/eval_robotics_gate.py"
       - "scripts/cbf_sim.py"
+      - "scripts/sign_machinery_diff.py"
       - "data/robotics_golden_v1.json"
       - "tests/test_robotics_gate.py"
       - "tests/test_cbf_sim.py"
+      - "tests/test_machinery_diff.py"
       - ".github/workflows/robotics-gate.yml"
   pull_request:
     paths:
       - "scripts/eval_robotics_gate.py"
       - "scripts/cbf_sim.py"
+      - "scripts/sign_machinery_diff.py"
       - "data/robotics_golden_v1.json"
       - "tests/test_robotics_gate.py"
       - "tests/test_cbf_sim.py"
+      - "tests/test_machinery_diff.py"
       - ".github/workflows/robotics-gate.yml"
 
 jobs:
@@ -27,8 +31,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run offline robotics gate and CBF tests
+      - name: Run offline robotics gate, CBF, and machinery diff checks
         run: |
           PYTHONPATH=. python scripts/eval_robotics_gate.py > /dev/null
           PYTHONPATH=. python scripts/cbf_sim.py > /dev/null
-          PYTHONPATH=. python -m unittest tests/test_robotics_gate.py tests/test_cbf_sim.py
+          PYTHONPATH=. python scripts/sign_machinery_diff.py > machinery-diff-bundle.json
+          PYTHONPATH=. python -m unittest tests/test_robotics_gate.py tests/test_cbf_sim.py tests/test_machinery_diff.py
+      - name: Upload signed machinery diff bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: machinery-diff-bundle
+          path: machinery-diff-bundle.json
