@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "Modelproof: Golden-Dataset CI Regression Gate and Control Barrier Function Shield for Robotics"
+message: "If you use this software, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Ali
+    given-names: Khaled Hussein Osman
+    orcid: "https://orcid.org"
+    email: 94480257+rareiscommon@https://github.com
+repository-code: "https://github.com"
+date-released: 2026-12-27
