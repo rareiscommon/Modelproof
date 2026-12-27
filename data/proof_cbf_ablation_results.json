@@ -1,0 +1,25 @@
+{
+  "steps": 180,
+  "results": [
+    {
+      "mode": "unshielded_nominal",
+      "steps": 180,
+      "accepted": 134,
+      "rejected": 46,
+      "barrier_violations": 30,
+      "min_h": -0.03229,
+      "final_goal_error_m": 0.0059,
+      "max_check_ms": 0.2473
+    },
+    {
+      "mode": "cbf_shielded",
+      "steps": 180,
+      "accepted": 180,
+      "rejected": 0,
+      "barrier_violations": 0,
+      "min_h": 0.00053,
+      "final_goal_error_m": 0.0411,
+      "max_check_ms": 0.0088
+    }
+  ]
+}
