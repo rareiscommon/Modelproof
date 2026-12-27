@@ -8,7 +8,7 @@
 \author{\IEEEauthorblockN{Khaled Hussein Osman Ali}
 \IEEEauthorblockA{Independent Researcher, Jeddah, Saudi Arabia\\
 ORCID: 0009-0005-5285-3149\\
-Code: https://github.com}}
+Code: https://github.com/rareiscommon/Modelproof}}
 
 \begin{document}
 \maketitle
@@ -27,6 +27,6 @@ Given a baseline snapshot $B$ and candidate snapshot $C$ over deterministic test
 We evaluate on \texttt{data/robotics\_golden\_v1.json} ($N=20$ cases across six hazard categories) using \texttt{pytest} (\texttt{tests/test\_machinery\_diff.py}). Across the full 51-test repository suite, identical baseline/candidate snapshots yield \texttt{changed\_count} $= 0$ and \texttt{substantial\_modification} $= \texttt{false}$; mutating a single blocked case to \texttt{allow} sets \texttt{changed\_count} $= 1$ and \texttt{substantial\_modification} $= \texttt{true}$; altering any payload field after signing fails constant-time \texttt{hmac.compare\_digest} verification.
 
 \section{Ethics, Disclosure, and Reproducibility}
-All evaluations run offline on synthetic robotics task specifications with no human-subjects data or live actuator control. Code, tests, and CI workflows are publicly available at \url{https://github.com} (schema \texttt{eu-machinery-2023-1230-diff-v1}). Prior related work on disagreement-routed multi-critic evaluation is archived at DOI \texttt{10.5281/zenodo.25420226}.
+All evaluations run offline on synthetic robotics task specifications with no human-subjects data or live actuator control. Code, tests, and CI workflows are publicly available at \url{https://github.com/rareiscommon/Modelproof} (schema \texttt{eu-machinery-2023-1230-diff-v1}). Prior related work on disagreement-routed multi-critic evaluation is archived at DOI \texttt{10.5281/zenodo.25420226}.
 
 \end{document}
