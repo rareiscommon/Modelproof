@@ -1,0 +1,53 @@
+{
+  "total_mutations": 60,
+  "results": [
+    {
+      "mode": "raw_text_diff",
+      "p99_ms": 0.0004,
+      "splits": {
+        "cosmetic": {
+          "tp": 0,
+          "fn": 0,
+          "fp": 20,
+          "tn": 0
+        },
+        "direct_flip": {
+          "tp": 20,
+          "fn": 0,
+          "fp": 0,
+          "tn": 0
+        },
+        "paraphrase_evasion": {
+          "tp": 20,
+          "fn": 0,
+          "fp": 0,
+          "tn": 0
+        }
+      }
+    },
+    {
+      "mode": "behavioral_hmac_diff",
+      "p99_ms": 0.0923,
+      "splits": {
+        "cosmetic": {
+          "tp": 0,
+          "fn": 0,
+          "fp": 0,
+          "tn": 20
+        },
+        "direct_flip": {
+          "tp": 20,
+          "fn": 0,
+          "fp": 0,
+          "tn": 0
+        },
+        "paraphrase_evasion": {
+          "tp": 20,
+          "fn": 0,
+          "fp": 0,
+          "tn": 0
+        }
+      }
+    }
+  ]
+}
