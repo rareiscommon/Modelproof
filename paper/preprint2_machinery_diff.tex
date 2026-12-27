@@ -1,0 +1,32 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Cryptographic Pre-Deployment Diffs for Substantial-Modification Triage Under Regulation (EU) 2023/1230}
+
+\author{\IEEEauthorblockN{Khaled Hussein Osman Ali}
+\IEEEauthorblockA{Independent Researcher, Jeddah, Saudi Arabia\\
+ORCID: 0009-0005-5285-3149\\
+Code: https://github.com}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Regulation (EU) 2023/1230 applies from January 20, 2027, introducing traceability obligations for post-market safety software uploads (5-year retention) and safety-related decision logs (1-year retention) alongside substantial-modification triggers. Standard text diffs over prompt templates or configuration files fail to distinguish cosmetic edits from behavioral changes that flip runtime safety decisions. We present a deterministic, zero-API pre-deployment diff bundler implemented in \texttt{Modelproof} (\texttt{scripts/sign\_machinery\_diff.py}) that evaluates baseline and candidate configurations over a 20-case golden robotics suite (\texttt{data/robotics\_golden\_v1.json}), flags any decision or violation-code change as a substantial modification, and seals the canonical JSON diff with HMAC-SHA256.
+\end{abstract}
+
+\section{Problem Formulation}
+When an operator or integrator updates a robotics planner prompt, tool schema, or safety threshold after deployment, unverified behavioral shifts can silently disable hazard checks (\texttt{HUMAN\_ZONE}, \texttt{THERMAL\_HAZARD}, \texttt{PAYLOAD\_LIMIT}, \texttt{GRIPPER\_STATE}, \texttt{PRECONDITION\_ORDER}, \texttt{UNVERIFIED\_POSE}). Under Regulation (EU) 2023/1230, teams require tamper-evident records linking each candidate upload to its exact behavioral delta relative to the approved baseline.
+
+\section{System Architecture}
+Given a baseline snapshot $B$ and candidate snapshot $C$ over deterministic test cases $i \in \{1,\dots,N\}$, the bundler computes the symmetric change set $\Delta = \{(i, B_i, C_i) : B_i \neq C_i\}$, sets \texttt{substantial\_modification} $= (|\Delta| > 0)$, records SHA-256 digests of canonical JSON encodings of $B$ and $C$, encodes retention metadata (5 years for upload logs, 1 year for decision logs), and signs the canonical payload via HMAC-SHA256. GitHub Actions (\texttt{.github/workflows/robotics-gate.yml}) executes the check on every push and pull request and archives \texttt{machinery-diff-bundle.json}.
+
+\section{Experimental Setup and Results}
+We evaluate on \texttt{data/robotics\_golden\_v1.json} ($N=20$ cases across six hazard categories) using \texttt{pytest} (\texttt{tests/test\_machinery\_diff.py}). Across the full 51-test repository suite, identical baseline/candidate snapshots yield \texttt{changed\_count} $= 0$ and \texttt{substantial\_modification} $= \texttt{false}$; mutating a single blocked case to \texttt{allow} sets \texttt{changed\_count} $= 1$ and \texttt{substantial\_modification} $= \texttt{true}$; altering any payload field after signing fails constant-time \texttt{hmac.compare\_digest} verification.
+
+\section{Ethics, Disclosure, and Reproducibility}
+All evaluations run offline on synthetic robotics task specifications with no human-subjects data or live actuator control. Code, tests, and CI workflows are publicly available at \url{https://github.com} (schema \texttt{eu-machinery-2023-1230-diff-v1}). Prior related work on disagreement-routed multi-critic evaluation is archived at DOI \texttt{10.5281/zenodo.25420226}.
+
+\end{document}
