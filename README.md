@@ -119,9 +119,16 @@ Five scanners run on every commit: pip-audit, gitleaks, bandit, semgrep, trivy.
 
 While the default golden dataset benchmarks structured customer-support classification, Modelproof's YAML prompt configs and JSON-mode evaluators generalize directly to **regulated AI workflows**—such as multi-jurisdictional Governance, Risk, and Compliance (GRC) classification, statutory prohibition gating, and citation-grounded policy engines requiring auditable pre-deployment test evidence.
 
+### Verified Datasets & Test Suite (`main`)
+
+- `data/golden_dataset_v2.json`: **65** golden cases (alongside `data/golden_dataset_v1.json`: 15 cases)
+- `data/robotics_golden_v1.json`: **20** robotics precondition cases
+- `data/grc_golden_v1.json`: **12** GRC cases
+- `data/machinery_mutations_v1.json`: **60** mutation pairs (`cosmetic`, `direct_flip`, `paraphrase_evasion`)
+- Python test suite: **51 passed** (`pytest`)
+
 ## What's next
 
-- Expand the golden dataset from 15 to 60–80 cases
 - Add adversarial input coverage
 - Multi-judge scoring to reduce LLM-as-judge variance
 
